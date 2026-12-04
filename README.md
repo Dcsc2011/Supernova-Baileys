@@ -2,9 +2,9 @@
 
 # Supernova/baileys
 
-**v1.2.0** · Fork do Baileys com suporte a todos os tipos de mensagens do WhatsApp, chamadas de voz e **chamadas de vídeo (H.264)**
+**v1.3.3** · Fork do Baileys com suporte a todos os tipos de mensagens do WhatsApp, chamadas de voz e **chamadas de vídeo (H.264)**
 
-> v1.2.0: nova identidade **Supernova/baileys**, código de terceiros removido e auditado, **chamadas de vídeo** (envio de H.264 dentro da chamada) e documentação completa. Veja o [Changelog](#changelog).
+> v1.3.3: nova identidade **Supernova/baileys**, código de terceiros removido e auditado, **chamadas de vídeo** (envio de H.264 dentro da chamada) e documentação completa. Veja o [Changelog](#changelog).
 
 [![NPM](https://img.shields.io/npm/v/supernova-baileys?color=7c3aed&style=flat-square&label=npm)](https://www.npmjs.com/package/supernova-baileys)
 [![GitHub](https://img.shields.io/badge/github-Dcsc2011%2FSupernova--Baileys-7c3aed?style=flat-square&logo=github)](https://github.com/Dcsc2011/Supernova-Baileys)
@@ -257,6 +257,26 @@ const store = {
 }
 store.bind(sock.ev)
 ```
+
+---
+
+## Envio de mensagens privadas
+
+Para responder a uma conversa privada, use o JID original da mensagem recebida ou o JID de telefone confirmado pelo WhatsApp:
+
+```js
+// Responder no mesmo chat: preserve o JID recebido (pode ser @s.whatsapp.net ou @lid)
+const jid = message.key.remoteJid
+await sock.sendMessage(jid, { text: 'Olá! Mensagem enviada.' }, { quoted: message })
+```
+
+Para iniciar uma conversa usando um número, passe o número internacional sem o sinal `+` e o sufixo `@s.whatsapp.net`:
+
+```js
+await sock.sendMessage('258XXXXXXXXX@s.whatsapp.net', { text: 'Olá!' })
+```
+
+**Importante:** não transforme manualmente um JID `@lid` num JID `@s.whatsapp.net` inventando o número. Preserve o JID recebido; a biblioteca usa o mapeamento LID/PN e valida as sessões Signal necessárias antes de cifrar a mensagem.
 
 ---
 
@@ -1486,6 +1506,11 @@ Todo log de chamada passa pelo `logger` do próprio socket (o mesmo que você pa
 
 ## Changelog
 
+### v1.3.3
+- **Confiabilidade no envio privado:** removido o cache positivo de sessões Signal separado do armazenamento criptográfico. Cada envio valida a sessão atual antes de decidir se precisa buscar chaves, evitando reutilizar um estado de sessão obsoleto.
+- **Documentação de JID privado:** exemplos para responder usando o JID original recebido e para iniciar conversa com um JID de telefone; orientação para preservar endereços `@lid`.
+
+
 ### v1.2.0
 - **Auditoria e limpeza de código de terceiros.** Foram removidos: a conexão remota (signal stream) que seguia canais e reagia a mensagens por ordem de um servidor externo, o helper `channel-e` (seguir/reagir em massa com vários sockets), o método `sendPerplexity` (enviava o texto do usuário a um servidor externo), a constante `DONATE_URL`, o canal de newsletter fixo no código de eventos, metadados de newsletter falsos nos itens de álbum, links e créditos de terceiros, e o arquivo `messages-recv.js.bak`. O módulo interno `hzxx` virou `message-extras`.
 - `makeWASocket` não abre nenhuma conexão de rede além da conexão real com o WhatsApp.
@@ -1537,7 +1562,7 @@ Todo log de chamada passa pelo `logger` do próprio socket (o mesmo que você pa
 
 <div align="center">
 
-**Supernova/baileys v1.2.0**
+**Supernova/baileys v1.3.3**
 
 Mantido por [itz_d4m0cl3s](https://www.instagram.com/itz_d4m0cl3s/). Baseado no [Baileys](https://github.com/WhiskeySockets/Baileys) (MIT). Veja [Créditos](#créditos).
 
