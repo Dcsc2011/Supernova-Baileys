@@ -15,7 +15,7 @@ O **`supernova-baileys`** é um fork avançado, moderno e auditado da biblioteca
   1. **Chamadas de voz e VÍDEO nativas (H.264):** Envio de vídeo em tempo real (teste, imagem ou arquivo MP4) empacotado em RTP/RFC 6184 e cifrado com SRTP ponta a ponta.
   2. **MessageBuilder nativo:** Criação facilitada de Botões, Botões V2, Listas, Carrosséis e Respostas Ricas (AI Rich).
   3. **Sistema avançado de LID/JID:** Cache bidirecional e resolução automática de telefones para LIDs (evita rejeições em chamadas e canais).
-  4. **Código 100% limpo e auditado:** Sem backdoors, telemetrias ou conexões externas desconhecidas.
+  4. **Segurança:** não adicionar telemetria, canais remotos ocultos ou dependências sem auditoria. Não afirmar que o pacote é 100% auditado sem revisão reproduzível das dependências e do código publicado.
 
 ---
 
@@ -76,7 +76,7 @@ async function startBot() {
         logger: pino({ level: 'silent' }),
         printQRInTerminal: true,
         // Configurações recomendadas:
-        browser: ['Supernova', 'Chrome', '1.2.0'],
+        browser: Browsers.ubuntu('Chrome'),
         syncFullHistory: false
     })
 
@@ -99,7 +99,17 @@ async function startBot() {
 
 ---
 
-## 5. Chamadas de Voz e Chamadas de Vídeo (VoIP)
+## 5. Recursos de mensagens atuais
+
+- Envelopes de visualização única: `viewOnce`, `viewOnceV2` e `viewOnceV2Extension`.
+- Desembrulho de mensagens temporárias, view-once, mensagens editadas, associated child e status de grupo.
+- Recepção de `<status>` no pipeline normal de decrypt/upsert/ACK.
+- `Browsers.android()` e `Browsers.ios()` para declarar o tipo de companion; Android pode ser necessário para testar a recepção de view-once, sujeito às restrições do WhatsApp.
+- Status pessoal via `status@broadcast`; status de grupo via `groupStatus` / `groupStatusMessageV2`, incluindo Close Friends.
+
+---
+
+## 6. Chamadas de Voz e Chamadas de Vídeo (VoIP)
 
 Esta é a principal novidade e funcionalidade do `supernova-baileys`.
 
@@ -172,7 +182,7 @@ await sock.endCall(callId)
 
 ---
 
-## 6. MessageBuilder: Botões, Carrosséis e Listas
+## 7. MessageBuilder: Botões, Carrosséis e Listas
 
 Para enviar botões interativos e mensagens ricas em qualquer versão do WhatsApp:
 
@@ -206,7 +216,7 @@ await sock.sendMessage(jid, carousel.build(), { quoted: msg })
 
 ---
 
-## 7. Melhores Práticas e Solução de Problemas para IAs
+## 8. Melhores Práticas e Solução de Problemas para IAs
 
 1. **Erro de áudio mudo na chamada:** Verifique se o `opusscript` está instalado e se o áudio foi convertido para `16000Hz` mono.
 2. **Chamada caindo após alguns segundos:** Mantenha o silêncio da chamada fluindo. A biblioteca já cuida disso automaticamente, mas não bloqueie a event loop do Node com processos síncronos pesados.
