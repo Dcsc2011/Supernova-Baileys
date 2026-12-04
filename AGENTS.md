@@ -119,7 +119,7 @@ Esta é a principal novidade e funcionalidade do `supernova-baileys`.
 2. **Disponibilidade do objeto `video`:** O objeto `sock.calls[callId].video` só fica disponível **após a chamada ser atendida/conectada**. Antes disso, ele é `undefined`. Sempre cheque se `sock.calls[callId]?.video` existe antes de chamar `.start()`.
 3. **Formato do Áudio na Chamada:** O áudio deve ser estritamente **PCM s16le, mono (1 canal), 16000Hz**. Use `call.video.extrairAudioPcm(caminho)` para extrair do próprio vídeo ou use o ffmpeg.
 
-### 5.2. Iniciar Chamada 1:1 com Transmissão de Vídeo
+### 6.2. Iniciar Chamada 1:1 com Transmissão de Vídeo
 
 ```javascript
 // 1. Iniciar chamada (usando LID resolvido)
@@ -152,7 +152,7 @@ sock.ev.on('call', async (calls) => {
 })
 ```
 
-### 5.3. Atender Chamadas Recebidas e Transmitir Vídeo
+### 6.3. Atender Chamadas Recebidas e Transmitir Vídeo
 
 ```javascript
 sock.ev.on('call', async (calls) => {
@@ -167,7 +167,7 @@ sock.ev.on('call', async (calls) => {
 })
 ```
 
-### 5.4. Métodos Disponíveis em `call.video`
+### 6.4. Métodos Disponíveis em `call.video`
 - `call.video.start(fonte, options)`: Inicia a transmissão de vídeo H.264.
   - `fonte`: `'teste'`, caminho de arquivo de imagem (`.png`, `.jpg`, etc.) ou arquivo de vídeo (`.mp4`, `.mkv`, etc.).
   - `options`: `{ fps: 10, kbps: 80, largura: 320, altura: 240, loop: true }`.
@@ -175,7 +175,7 @@ sock.ev.on('call', async (calls) => {
 - `call.video.ativo()`: Retorna `boolean` indicando se há transmissão ativa no momento.
 - `call.video.extrairAudioPcm(fonte)`: Extrai áudio da fonte em formato PCM 16kHz compatível com `sock.playCallAudio`.
 
-### 5.5. Encerrar Chamada
+### 6.5. Encerrar Chamada
 ```javascript
 await sock.endCall(callId)
 ```
