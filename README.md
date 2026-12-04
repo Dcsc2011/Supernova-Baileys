@@ -278,6 +278,8 @@ await sock.sendMessage('258XXXXXXXXX@s.whatsapp.net', { text: 'Olá!' })
 
 **Importante:** não transforme manualmente um JID `@lid` num JID `@s.whatsapp.net` inventando o número. Preserve o JID recebido; a biblioteca usa o mapeamento LID/PN e valida as sessões Signal necessárias antes de cifrar a mensagem.
 
+Se usar um armazenamento de autenticação próprio, persista também todas as alterações em `authState.keys` (incluindo `keys.set()`), não apenas `creds.update`. O estado Signal atualizado é necessário para que as mensagens cifradas continuem a chegar ao destinatário. `useMultiFileAuthState` já trata dessa persistência.
+
 ---
 
 ## 2. Mensagens de mídia
