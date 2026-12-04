@@ -6,11 +6,11 @@ Este documento foi projetado especificamente para agentes de codificação de IA
 
 ## 1. Visão Geral do Pacote
 
-O **`supernova-baileys`** é um fork avançado, moderno e auditado da biblioteca Baileys (WhatsApp Web API).
+O **`supernova-baileys`** é um fork da biblioteca Baileys (WhatsApp Web API).
 
 - **Nome no NPM:** `supernova-baileys`
 - **Repositório GitHub:** `https://github.com/Dcsc2011/Supernova-Baileys`
-- **Requisitos de runtime:** Node.js `>= 20.0.0` e `ffmpeg` instalado no sistema (com suporte a `libx264` e `libopus`).
+- **Requisitos de runtime:** Node.js `>= 20.0.0`. FFmpeg com suporte a `libx264` e `libopus` é necessário apenas para os recursos de transcodificação/VoIP que o utilizam; o envio normal de mensagens não depende dele.
 - **Diferenciais exclusivos:**
   1. **Chamadas de voz e VÍDEO nativas (H.264):** Envio de vídeo em tempo real (teste, imagem ou arquivo MP4) empacotado em RTP/RFC 6184 e cifrado com SRTP ponta a ponta.
   2. **MessageBuilder nativo:** Criação facilitada de Botões, Botões V2, Listas, Carrosséis e Respostas Ricas (AI Rich).
@@ -65,7 +65,7 @@ const {
 Instrução para a IA: Sempre utilize `useMultiFileAuthState` para persistir a sessão de forma segura.
 
 ```javascript
-import makeWASocket, { useMultiFileAuthState, DisconnectReason } from 'supernova-baileys'
+import makeWASocket, { useMultiFileAuthState, DisconnectReason, Browsers } from 'supernova-baileys'
 import pino from 'pino'
 
 async function startBot() {
@@ -113,7 +113,7 @@ async function startBot() {
 
 Esta é a principal novidade e funcionalidade do `supernova-baileys`.
 
-### 5.1. Regras Críticas que toda IA deve seguir:
+### 6.1. Regras Críticas que toda IA deve seguir:
 1. **LID Obrigatório para Iniciar Chamada 1:1:** O servidor do WhatsApp rejeita com erro `439` chamadas iniciadas diretamente para números de telefone `@s.whatsapp.net`. **Sempre resolva para `@lid` antes de chamar `sock.startCall(lid)`**.
    - Para resolver: utilize `await sock.onWhatsApp(numero)` e use a propriedade `.lid`, ou `sock.signalRepository.lidMapping.getLIDForPN(jid)`.
 2. **Disponibilidade do objeto `video`:** O objeto `sock.calls[callId].video` só fica disponível **após a chamada ser atendida/conectada**. Antes disso, ele é `undefined`. Sempre cheque se `sock.calls[callId]?.video` existe antes de chamar `.start()`.
