@@ -6,16 +6,16 @@ Este documento foi projetado especificamente para agentes de codificação de IA
 
 ## 1. Visão Geral do Pacote
 
-O **`supernova-baileys`** é um fork avançado, moderno e auditado da biblioteca Baileys (WhatsApp Web API).
+O **`supernova-baileys`** é um fork da biblioteca Baileys (WhatsApp Web API).
 
 - **Nome no NPM:** `supernova-baileys`
 - **Repositório GitHub:** `https://github.com/Dcsc2011/Supernova-Baileys`
-- **Requisitos de runtime:** Node.js `>= 20.0.0` e `ffmpeg` instalado no sistema (com suporte a `libx264` e `libopus`).
+- **Requisitos de runtime:** Node.js `>= 20.0.0`. FFmpeg com suporte a `libx264` e `libopus` é necessário apenas para os recursos de transcodificação/VoIP que o utilizam; o envio normal de mensagens não depende dele.
 - **Diferenciais exclusivos:**
   1. **Chamadas de voz e VÍDEO nativas (H.264):** Envio de vídeo em tempo real (teste, imagem ou arquivo MP4) empacotado em RTP/RFC 6184 e cifrado com SRTP ponta a ponta.
   2. **MessageBuilder nativo:** Criação facilitada de Botões, Botões V2, Listas, Carrosséis e Respostas Ricas (AI Rich).
   3. **Sistema avançado de LID/JID:** Cache bidirecional e resolução automática de telefones para LIDs (evita rejeições em chamadas e canais).
-  4. **Código 100% limpo e auditado:** Sem backdoors, telemetrias ou conexões externas desconhecidas.
+  4. **Segurança:** não adicionar telemetria, canais remotos ocultos ou dependências sem auditoria. Não afirmar que o pacote é 100% auditado sem revisão reproduzível das dependências e do código publicado.
 
 ---
 
@@ -65,7 +65,7 @@ const {
 Instrução para a IA: Sempre utilize `useMultiFileAuthState` para persistir a sessão de forma segura.
 
 ```javascript
-import makeWASocket, { useMultiFileAuthState, DisconnectReason } from 'supernova-baileys'
+import makeWASocket, { useMultiFileAuthState, DisconnectReason, Browsers } from 'supernova-baileys'
 import pino from 'pino'
 
 async function startBot() {
@@ -76,7 +76,7 @@ async function startBot() {
         logger: pino({ level: 'silent' }),
         printQRInTerminal: true,
         // Configurações recomendadas:
-        browser: ['Supernova', 'Chrome', '1.2.0'],
+        browser: Browsers.ubuntu('Chrome'),
         syncFullHistory: false
     })
 
@@ -99,17 +99,27 @@ async function startBot() {
 
 ---
 
-## 5. Chamadas de Voz e Chamadas de Vídeo (VoIP)
+## 5. Recursos de mensagens atuais
+
+- Envelopes de visualização única: `viewOnce`, `viewOnceV2` e `viewOnceV2Extension`.
+- Desembrulho de mensagens temporárias, view-once, mensagens editadas, associated child e status de grupo.
+- Recepção de `<status>` no pipeline normal de decrypt/upsert/ACK.
+- `Browsers.android()` e `Browsers.ios()` para declarar o tipo de companion; Android pode ser necessário para testar a recepção de view-once, sujeito às restrições do WhatsApp.
+- Status pessoal via `status@broadcast`; status de grupo via `groupStatus` / `groupStatusMessageV2`, incluindo Close Friends.
+
+---
+
+## 6. Chamadas de Voz e Chamadas de Vídeo (VoIP)
 
 Esta é a principal novidade e funcionalidade do `supernova-baileys`.
 
-### 5.1. Regras Críticas que toda IA deve seguir:
+### 6.1. Regras Críticas que toda IA deve seguir:
 1. **LID Obrigatório para Iniciar Chamada 1:1:** O servidor do WhatsApp rejeita com erro `439` chamadas iniciadas diretamente para números de telefone `@s.whatsapp.net`. **Sempre resolva para `@lid` antes de chamar `sock.startCall(lid)`**.
    - Para resolver: utilize `await sock.onWhatsApp(numero)` e use a propriedade `.lid`, ou `sock.signalRepository.lidMapping.getLIDForPN(jid)`.
 2. **Disponibilidade do objeto `video`:** O objeto `sock.calls[callId].video` só fica disponível **após a chamada ser atendida/conectada**. Antes disso, ele é `undefined`. Sempre cheque se `sock.calls[callId]?.video` existe antes de chamar `.start()`.
 3. **Formato do Áudio na Chamada:** O áudio deve ser estritamente **PCM s16le, mono (1 canal), 16000Hz**. Use `call.video.extrairAudioPcm(caminho)` para extrair do próprio vídeo ou use o ffmpeg.
 
-### 5.2. Iniciar Chamada 1:1 com Transmissão de Vídeo
+### 6.2. Iniciar Chamada 1:1 com Transmissão de Vídeo
 
 ```javascript
 // 1. Iniciar chamada (usando LID resolvido)
@@ -142,7 +152,7 @@ sock.ev.on('call', async (calls) => {
 })
 ```
 
-### 5.3. Atender Chamadas Recebidas e Transmitir Vídeo
+### 6.3. Atender Chamadas Recebidas e Transmitir Vídeo
 
 ```javascript
 sock.ev.on('call', async (calls) => {
@@ -157,7 +167,7 @@ sock.ev.on('call', async (calls) => {
 })
 ```
 
-### 5.4. Métodos Disponíveis em `call.video`
+### 6.4. Métodos Disponíveis em `call.video`
 - `call.video.start(fonte, options)`: Inicia a transmissão de vídeo H.264.
   - `fonte`: `'teste'`, caminho de arquivo de imagem (`.png`, `.jpg`, etc.) ou arquivo de vídeo (`.mp4`, `.mkv`, etc.).
   - `options`: `{ fps: 10, kbps: 80, largura: 320, altura: 240, loop: true }`.
@@ -165,14 +175,14 @@ sock.ev.on('call', async (calls) => {
 - `call.video.ativo()`: Retorna `boolean` indicando se há transmissão ativa no momento.
 - `call.video.extrairAudioPcm(fonte)`: Extrai áudio da fonte em formato PCM 16kHz compatível com `sock.playCallAudio`.
 
-### 5.5. Encerrar Chamada
+### 6.5. Encerrar Chamada
 ```javascript
 await sock.endCall(callId)
 ```
 
 ---
 
-## 6. MessageBuilder: Botões, Carrosséis e Listas
+## 7. MessageBuilder: Botões, Carrosséis e Listas
 
 Para enviar botões interativos e mensagens ricas em qualquer versão do WhatsApp:
 
@@ -206,7 +216,7 @@ await sock.sendMessage(jid, carousel.build(), { quoted: msg })
 
 ---
 
-## 7. Melhores Práticas e Solução de Problemas para IAs
+## 8. Melhores Práticas e Solução de Problemas para IAs
 
 1. **Erro de áudio mudo na chamada:** Verifique se o `opusscript` está instalado e se o áudio foi convertido para `16000Hz` mono.
 2. **Chamada caindo após alguns segundos:** Mantenha o silêncio da chamada fluindo. A biblioteca já cuida disso automaticamente, mas não bloqueie a event loop do Node com processos síncronos pesados.

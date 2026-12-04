@@ -2,9 +2,9 @@
 
 # Supernova/baileys
 
-**v1.2.0** · Fork do Baileys com suporte a todos os tipos de mensagens do WhatsApp, chamadas de voz e **chamadas de vídeo (H.264)**
+**v1.3.4** · Fork do Baileys com suporte a todos os tipos de mensagens do WhatsApp, chamadas de voz e **chamadas de vídeo (H.264)**
 
-> v1.2.0: nova identidade **Supernova/baileys**, código de terceiros removido e auditado, **chamadas de vídeo** (envio de H.264 dentro da chamada) e documentação completa. Veja o [Changelog](#changelog).
+> v1.3.4: melhorias na recepção de status, desembrulho de mensagens, identificação de companions Android/iOS, tipos TypeScript e validação de sessões Signal. Veja o [Changelog](#changelog).
 
 [![NPM](https://img.shields.io/npm/v/supernova-baileys?color=7c3aed&style=flat-square&label=npm)](https://www.npmjs.com/package/supernova-baileys)
 [![GitHub](https://img.shields.io/badge/github-Dcsc2011%2FSupernova--Baileys-7c3aed?style=flat-square&logo=github)](https://github.com/Dcsc2011/Supernova-Baileys)
@@ -85,6 +85,7 @@ Requer `ffmpeg` instalado no sistema (com suporte a `libopus`) para conversão a
 27. [Figurinha de Avatar (isAvatar)](#27-figurinha-de-avatar-isavatar)
 28. [Álbum (múltiplas mídias agrupadas)](#28-álbum-múltiplas-mídias-agrupadas)
 29. [Chamadas de voz e vídeo (calls)](#29-chamadas-de-voz-e-vídeo-calls)
+30. [Visualização única, status e envelopes atuais](#30-visualização-única-status-e-envelopes-atuais)
 
 ---
 
@@ -257,6 +258,28 @@ const store = {
 }
 store.bind(sock.ev)
 ```
+
+---
+
+## Envio de mensagens privadas
+
+Para responder a uma conversa privada, use o JID original da mensagem recebida ou o JID de telefone confirmado pelo WhatsApp:
+
+```js
+// Responder no mesmo chat: preserve o JID recebido (pode ser @s.whatsapp.net ou @lid)
+const jid = message.key.remoteJid
+await sock.sendMessage(jid, { text: 'Olá! Mensagem enviada.' }, { quoted: message })
+```
+
+Para iniciar uma conversa usando um número, passe o número internacional sem o sinal `+` e o sufixo `@s.whatsapp.net`:
+
+```js
+await sock.sendMessage('258XXXXXXXXX@s.whatsapp.net', { text: 'Olá!' })
+```
+
+**Importante:** não transforme manualmente um JID `@lid` num JID `@s.whatsapp.net` inventando o número. Preserve o JID recebido; a biblioteca usa o mapeamento LID/PN e valida as sessões Signal necessárias antes de cifrar a mensagem.
+
+Se usar um armazenamento de autenticação próprio, persista também todas as alterações em `authState.keys` (incluindo `keys.set()`), não apenas `creds.update`. O estado Signal atualizado é necessário para que as mensagens cifradas continuem a chegar ao destinatário. `useMultiFileAuthState` já trata dessa persistência.
 
 ---
 
@@ -1484,7 +1507,123 @@ Todo log de chamada passa pelo `logger` do próprio socket (o mesmo que você pa
 
 ---
 
+## 30. Visualização única, status e envelopes atuais
+
+Esta seção documenta os envelopes de mensagem suportados pelo código do Supernova. O envio e a recepção são comportamentos diferentes: o WhatsApp decide quais dispositivos vinculados recebem o conteúdo de visualização única.
+
+### 30.1. Enviar mídia de visualização única
+
+O Supernova aceita três envelopes:
+
+```js
+// Envelope clássico
+await sock.sendMessage(jid, { image: buffer, viewOnce: true })
+
+// Envelope V2
+await sock.sendMessage(jid, { image: buffer, viewOnceV2: true })
+
+// V2 Extension — também usado em cenários de áudio de visualização única
+await sock.sendMessage(jid, {
+  audio: audioBuffer,
+  ptt: true,
+  viewOnceV2Extension: true
+})
+```
+
+As opções também podem ser combinadas com conteúdo de mídia compatível, respeitando as regras do próprio WhatsApp. O tipo TypeScript inclui `viewOnce`, `viewOnceV2` e `viewOnceV2Extension`.
+
+### 30.2. Receber e desembrulhar mensagens
+
+`normalizeMessageContent(message.message)` percorre até cinco envelopes aninhados e devolve o conteúdo interno. A implementação inclui:
+
+- `ephemeralMessage` — mensagens temporárias;
+- `viewOnceMessage`, `viewOnceMessageV2` e `viewOnceMessageV2Extension`;
+- `documentWithCaptionMessage`;
+- `editedMessage`;
+- `associatedChildMessage`;
+- `groupStatusMessage` e `groupStatusMessageV2`;
+- `lottieStickerMessage`.
+
+Exemplo:
+
+```js
+import { normalizeMessageContent, getContentType } from 'supernova-baileys'
+
+sock.ev.on('messages.upsert', ({ messages }) => {
+  for (const message of messages) {
+    const content = normalizeMessageContent(message.message)
+    console.log('Tipo interno:', getContentType(content))
+  }
+})
+```
+
+**Limitação do WhatsApp:** em algumas contas/versões, o WhatsApp não entrega o conteúdo view-once a companions identificados como desktop. A opção Android abaixo pode permitir que a sessão seja identificada como um dispositivo Android, mas exige desvincular e parear novamente e não é garantia universal. Mensagens que o servidor não distribui não podem ser recuperadas pela biblioteca.
+
+### 30.3. Identificação de companion Android/iOS
+
+```js
+import makeWASocket, { Browsers } from 'supernova-baileys'
+
+// Android — útil quando é necessário testar a recepção de view-once
+const sock = makeWASocket({
+  auth: state,
+  browser: Browsers.android('Chrome')
+})
+
+// Descriptor iOS — identificação de plataforma, não um bypass de restrições
+const iosBrowser = Browsers.ios('Safari')
+```
+
+Para testar o modo Android, crie uma sessão nova ou desvincule o dispositivo e faça o pareamento novamente. Não altere a identificação de browser numa sessão já pareada esperando que o WhatsApp passe imediatamente a distribuir mensagens que antes não enviava. Contas WhatsApp Business podem ter restrições próprias de pareamento.
+
+### 30.4. Status pessoal e lista de audiência
+
+Status pessoal continua a ser enviado para `status@broadcast`. Use `statusJidList` para definir os destinatários explícitos:
+
+```js
+await sock.sendMessage('status@broadcast', {
+  text: 'Olá!',
+  backgroundColor: '#075E54',
+  font: 3
+}, {
+  statusJidList: ['258XXXXXXXXX@s.whatsapp.net']
+})
+```
+
+### 30.5. Status dentro de grupos
+
+O Supernova suporta o envio por `groupStatus: true` e a estrutura `groupStatusMessageV2`. O status de grupo é diferente de uma mensagem normal enviada ao chat: é um status/story associado ao grupo.
+
+```js
+// Atalho para texto ou mídia compatível
+await sock.sendMessage(groupJid, {
+  image: imageBuffer,
+  caption: 'Status do grupo',
+  groupStatus: true
+})
+```
+
+Para definir explicitamente Close Friends ou construir a mensagem interna, use `groupStatusMessageV2` e `relayMessage`, conforme os exemplos completos da seção 26. Cada publicação deve usar um `messageSecret` novo de 32 bytes.
+
+### 30.6. Receber status de contactos e status de grupo
+
+Os stanzas `<status>` são encaminhados pelo mesmo pipeline de processamento de mensagens: desencriptação, `messages.upsert` e ACK. Isto é importante porque status de grupo cifrados podem chegar como stanzas de status, não apenas como `<message>`.
+
+Para detetar o status antes de o desembrulhar, verifica `groupStatusMessageV2` ou `groupStatusMessage` no conteúdo original. Para obter o conteúdo interno, usa `normalizeMessageContent`.
+
+**Nota:** a entrega real depende do formato enviado pelo WhatsApp e da versão do cliente. A implementação do parser não garante que todas as contas recebam todos os tipos de status.
+
+---
+
 ## Changelog
+
+### v1.3.4
+- **Recepção de status atualizada:** stanzas `<status>` passam pelo pipeline normal de decrypt, upsert e ACK, incluindo status de grupo cifrados.
+- **Desembrulho de mensagens:** `normalizeMessageContent` também abre `associatedChildMessage`, `groupStatusMessage` e `groupStatusMessageV2`, além dos envelopes view-once existentes.
+- **Browsers.android()/ios():** helpers e tipos TypeScript adicionados; Android documentado como opção experimental para testar a recepção de view-once, que pode exigir novo pareamento.
+- **Tipos TypeScript:** adicionadas as flags `viewOnceV2`, `viewOnceV2Extension`, `groupStatus`, `ephemeral`, `spoiler`, `isLottie` e `isAvatar`.
+- **Confiabilidade no envio privado:** removido o cache positivo local de sessões Signal; cada envio valida a sessão no armazenamento criptográfico.
+- **Documentação:** exemplos de JID privado, status pessoal, status de grupo, Close Friends e limites de entrega view-once.
 
 ### v1.2.0
 - **Auditoria e limpeza de código de terceiros.** Foram removidos: a conexão remota (signal stream) que seguia canais e reagia a mensagens por ordem de um servidor externo, o helper `channel-e` (seguir/reagir em massa com vários sockets), o método `sendPerplexity` (enviava o texto do usuário a um servidor externo), a constante `DONATE_URL`, o canal de newsletter fixo no código de eventos, metadados de newsletter falsos nos itens de álbum, links e créditos de terceiros, e o arquivo `messages-recv.js.bak`. O módulo interno `hzxx` virou `message-extras`.
@@ -1537,7 +1676,7 @@ Todo log de chamada passa pelo `logger` do próprio socket (o mesmo que você pa
 
 <div align="center">
 
-**Supernova/baileys v1.2.0**
+**Supernova/baileys v1.3.4**
 
 Mantido por [itz_d4m0cl3s](https://www.instagram.com/itz_d4m0cl3s/). Baseado no [Baileys](https://github.com/WhiskeySockets/Baileys) (MIT). Veja [Créditos](#créditos).
 

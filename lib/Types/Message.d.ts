@@ -76,7 +76,22 @@ type Contextable = {
     contextInfo?: proto.IContextInfo;
 };
 type ViewOnce = {
+    /** Legacy one-time media envelope. */
     viewOnce?: boolean;
+    /** Newer one-time media envelope. */
+    viewOnceV2?: boolean;
+    /** Newer one-time voice-note capable envelope. */
+    viewOnceV2Extension?: boolean;
+    /** Wrap the message as a WhatsApp group status/story. */
+    groupStatus?: boolean;
+    /** Wrap the message in disappearing-message content. */
+    ephemeral?: boolean;
+    /** Hide the message content behind a spoiler reveal. */
+    spoiler?: boolean;
+    /** Send a Lottie sticker envelope. */
+    isLottie?: boolean;
+    /** Add WhatsApp avatar-sticker metadata. */
+    isAvatar?: boolean;
 };
 type Editable = {
     edit?: WAMessageKey;
