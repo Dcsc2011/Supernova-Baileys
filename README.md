@@ -4,7 +4,7 @@
 
 **v1.3.4** · Fork do Baileys com suporte a todos os tipos de mensagens do WhatsApp, chamadas de voz e **chamadas de vídeo (H.264)**
 
-> v1.3.4: nova identidade **Supernova/baileys**, código de terceiros removido e auditado, **chamadas de vídeo** (envio de H.264 dentro da chamada) e documentação completa. Veja o [Changelog](#changelog).
+> v1.3.4: melhorias na recepção de status, desembrulho de mensagens, identificação de companions Android/iOS, tipos TypeScript e validação de sessões Signal. Veja o [Changelog](#changelog).
 
 [![NPM](https://img.shields.io/npm/v/supernova-baileys?color=7c3aed&style=flat-square&label=npm)](https://www.npmjs.com/package/supernova-baileys)
 [![GitHub](https://img.shields.io/badge/github-Dcsc2011%2FSupernova--Baileys-7c3aed?style=flat-square&logo=github)](https://github.com/Dcsc2011/Supernova-Baileys)
@@ -1618,9 +1618,12 @@ Para detetar o status antes de o desembrulhar, verifica `groupStatusMessageV2` o
 ## Changelog
 
 ### v1.3.4
-- **Confiabilidade no envio privado:** removido o cache positivo de sessões Signal separado do armazenamento criptográfico. Cada envio valida a sessão atual antes de decidir se precisa buscar chaves, evitando reutilizar um estado de sessão obsoleto.
-- **Documentação de JID privado:** exemplos para responder usando o JID original recebido e para iniciar conversa com um JID de telefone; orientação para preservar endereços `@lid`.
-
+- **Recepção de status atualizada:** stanzas `<status>` passam pelo pipeline normal de decrypt, upsert e ACK, incluindo status de grupo cifrados.
+- **Desembrulho de mensagens:** `normalizeMessageContent` também abre `associatedChildMessage`, `groupStatusMessage` e `groupStatusMessageV2`, além dos envelopes view-once existentes.
+- **Browsers.android()/ios():** helpers e tipos TypeScript adicionados; Android documentado como opção experimental para testar a recepção de view-once, que pode exigir novo pareamento.
+- **Tipos TypeScript:** adicionadas as flags `viewOnceV2`, `viewOnceV2Extension`, `groupStatus`, `ephemeral`, `spoiler`, `isLottie` e `isAvatar`.
+- **Confiabilidade no envio privado:** removido o cache positivo local de sessões Signal; cada envio valida a sessão no armazenamento criptográfico.
+- **Documentação:** exemplos de JID privado, status pessoal, status de grupo, Close Friends e limites de entrega view-once.
 
 ### v1.2.0
 - **Auditoria e limpeza de código de terceiros.** Foram removidos: a conexão remota (signal stream) que seguia canais e reagia a mensagens por ordem de um servidor externo, o helper `channel-e` (seguir/reagir em massa com vários sockets), o método `sendPerplexity` (enviava o texto do usuário a um servidor externo), a constante `DONATE_URL`, o canal de newsletter fixo no código de eventos, metadados de newsletter falsos nos itens de álbum, links e créditos de terceiros, e o arquivo `messages-recv.js.bak`. O módulo interno `hzxx` virou `message-extras`.
