@@ -2,9 +2,9 @@
 
 # Supernova/baileys
 
-**v1.3.5** · Fork do Baileys com suporte a todos os tipos de mensagens do WhatsApp, chamadas de voz e **chamadas de vídeo (H.264)**
+**v1.3.5** · Fork do Baileys com suporte a todos os tipos de mensagens, chamadas de voz/vídeo e reforço de segurança no transporte e mídia
 
-> v1.3.5: melhorias na recepção de status, desembrulho de mensagens, identificação de companions Android/iOS, tipos TypeScript e validação de sessões Signal. Veja o [Changelog](#changelog).
+> v1.3.5: validação completa do certificado Noise, downloads de mídia com MAC e DNS seguros, isolamento de handlers e proteção do auth state. Veja o [Changelog](#changelog).
 
 [![NPM](https://img.shields.io/npm/v/supernova-baileys?color=7c3aed&style=flat-square&label=npm)](https://www.npmjs.com/package/supernova-baileys)
 [![GitHub](https://img.shields.io/badge/github-Dcsc2011%2FSupernova--Baileys-7c3aed?style=flat-square&logo=github)](https://github.com/Dcsc2011/Supernova-Baileys)
@@ -1619,7 +1619,8 @@ Para detetar o status antes de o desembrulhar, verifica `groupStatusMessageV2` o
 
 ### v1.3.5
 - **Noise handshake:** valida a cadeia completa de certificados do servidor WhatsApp, incluindo assinaturas do certificado intermediário e leaf e correspondência da chave estática.
-- **Downloads de mídia:** restringe URLs e redirects a hosts HTTPS de mídia do WhatsApp, remove credenciais em mudanças de origem e verifica o MAC HMAC-SHA256 antes de concluir downloads completos.
+- **Downloads de mídia:** restringe URLs e redirects a hosts HTTPS de mídia do WhatsApp, remove credenciais em mudanças de origem, bloqueia destinos DNS privados com ligação da conexão ao IP validado e verifica o MAC HMAC-SHA256 antes de concluir downloads completos.
+- **SSRF e previews:** as ligações de preview usam redirects manuais e a resolução DNS segura do runtime Node do link-preview-js; downloads de thumbnails também passam pelo dispatcher com DNS público fixado.
 - **Isolamento de eventos:** erros síncronos e assíncronos em handlers de stanzas são registados sem impedir que os outros handlers recebam a mesma stanza.
 - **Auth state:** normaliza também barras invertidas nos nomes dos ficheiros para impedir traversal em Windows.
 - **Dependências:** atualiza libsignal para 6.0.1, ws para 8.21.0, protobufjs para 7.6.5 e music-metadata para 11.16.0.
