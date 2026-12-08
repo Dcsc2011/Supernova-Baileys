@@ -64,7 +64,7 @@ export declare function generateThumbnail(file: string, mediaType: 'video' | 'im
 }>;
 export declare const getHttpStream: (url: string | URL, options?: RequestInit & {
     isStream?: true;
-    isAllowedRedirect?: (url: URL) => boolean;
+    isAllowedRedirect?: (url: URL) => boolean | Promise<boolean>;
 }) => Promise<Readable>;
 type EncryptedStreamOptions = {
     saveOriginalFileIfRequired?: boolean;
