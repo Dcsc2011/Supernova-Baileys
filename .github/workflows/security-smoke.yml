@@ -40,4 +40,5 @@ jobs:
           assert.throws(() => getUrlFromDirectPath('//attacker.example/file'), /Invalid media directPath/)
           assert.throws(() => verifyNoiseCertificateChain(Buffer.from([255]), Buffer.alloc(32)), /invalid noise certificate chain/)
           await assert.rejects(getHttpStream('http://127.0.0.1/'), /public address/)
+          await assert.rejects(getHttpStream('http://localhost/'), /public address/)
           NODE
