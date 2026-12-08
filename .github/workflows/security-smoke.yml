@@ -29,3 +29,15 @@ jobs:
       - name: Import security-sensitive modules
         run: |
           node --input-type=module -e "await import('./lib/Utils/noise-handler.js'); await import('./lib/Utils/messages-media.js'); await import('./lib/Utils/link-preview.js'); await import('./lib/Socket/socket.js')"
+      - name: Verify security guards
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict'
+          import { getHttpStream, getUrlFromDirectPath, isWhatsAppMediaHost } from './lib/Utils/messages-media.js'
+          import { verifyNoiseCertificateChain } from './lib/Utils/noise-handler.js'
+          assert.equal(isWhatsAppMediaHost('mmg.whatsapp.net'), true)
+          assert.equal(isWhatsAppMediaHost('attacker.example'), false)
+          assert.throws(() => getUrlFromDirectPath('//attacker.example/file'), /Invalid media directPath/)
+          assert.throws(() => verifyNoiseCertificateChain(Buffer.from([255]), Buffer.alloc(32)), /invalid noise certificate chain/)
+          await assert.rejects(getHttpStream('http://127.0.0.1/'), /public address/)
+          NODE
