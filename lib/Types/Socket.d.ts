@@ -44,6 +44,8 @@ export type SocketConfig = {
     mobile?: boolean;
     /** proxy agent */
     agent?: Agent;
+    /** Optional Noise certificate root override, intended only for test servers. */
+    noiseCertificateRoot?: { publicKey: Uint8Array; serial?: number };
     /** logger */
     logger: ILogger;
     /** version to connect with */
