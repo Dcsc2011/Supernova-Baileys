@@ -54,7 +54,8 @@
     "protobufjs": "^7.6.5",
     "werift-dtls": "^0.5.8",
     "werift-sctp": "^0.0.11",
-    "ws": "^8.21.0"
+    "ws": "^8.21.0",
+    "undici": "^7.30.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
